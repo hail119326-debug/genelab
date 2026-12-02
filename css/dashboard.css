@@ -60,8 +60,11 @@
   border: 1px dashed var(--line-strong); background: var(--paper); color: var(--muted);
 }
 .chip.done { border: 1px solid var(--ink); color: var(--ink); }
+.chip.live { background: var(--treat-bg); }
 .chip-num { font-size: 20px; font-weight: 500; line-height: 1.1; }
 .chip-name { font-size: 13px; }
+.chip-start { color: var(--muted); }
+.chip-live { color: var(--treat); font-weight: 600; }
 
 /* 크게 보기 */
 .viewer {
