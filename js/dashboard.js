@@ -42,6 +42,18 @@ GL.Dash = {
     u.$('lockScr').classList.add('hidden');
     u.$('dashScr').classList.remove('hidden');
     u.$('dashTools').classList.remove('hidden');
+    GL.Dash.startPolling();
+  },
+
+  // 화면을 열어 둔 동안 15초마다 조용히 다시 불러와서, 학생들 활동(알바·쇼핑 등)이 거의 실시간으로 보이게 함
+  startPolling: function () {
+    var D = GL.Dash;
+    clearInterval(D._pollTimer);
+    D._pollTimer = setInterval(async function () {
+      if (!D.pw) return;
+      var res = await GL.api.call('dashboard', { pw: D.pw });
+      if (res.ok) D.load(res);
+    }, 15000);
   },
 
   refresh: async function () {
@@ -62,6 +74,7 @@ GL.Dash = {
     D.votes = res.votes || {};
     D.subs = {};
     (res.subs || []).forEach(function (s) { D.subs[s.id] = s; });
+    D.drafts = res.drafts || {};   // 아직 제출 전인 학생의 실시간 진행 상황(쇼핑 중 고른 것·알바 번 돈 등)
 
     // 반 목록 (학번(자동) 앞 세 자리 = 학년 1 + 반 2)
     var classes = [];
@@ -80,6 +93,7 @@ GL.Dash = {
       return '<option value="' + c + '"' + (c === D.cls ? ' selected' : '') + '>' + GL.util.clsName(c) + '</option>';
     }).join('');
     D.render();
+    if (!GL.util.$('viewer').classList.contains('hidden')) D.renderViewer();   // 확대 화면 열려 있으면 거기도 최신으로
   },
 
   classRoster: function () {
@@ -296,17 +310,34 @@ GL.Dash = {
   },
 
 
+  // 확정된 세율 기준으로 이 단계가 "얼마로 시작"하는지 (기본 예산 − 세금 + 지원금)
+  startCash: function (level, rate) {
+    if (!level || rate === null || rate === undefined || !GL.LEVELS[level]) return null;
+    return GL.LEVELS[level].budget - GL.POLICY.tax(rate, level) + GL.POLICY.support(rate, level);
+  },
+
   renderChips: function () {
     var D = GL.Dash;
     var u = GL.util;
     var box = u.$('chips');
+    var voteInfo = D.votes[D.cls];
+    var rate = voteInfo && voteInfo.closed ? voteInfo.rate : null;
     box.innerHTML = D.classRoster().map(function (r) {
       var done = !!D.subs[r.id];
+      var draft = !done ? D.drafts[r.id] : null;
       var lv = r.level ? '<span class="lv-chip lv' + r.level + '">L' + r.level + '</span>' : '<span class="muted small">카드 전</span>';
+      var start = D.startCash(r.level, rate);
+      var startHtml = start !== null ? '<span class="chip-start mono small">' + GL.util.money(start) + ' 시작</span>' : '';
       var cnt = done && D.subs[r.id].count > 1 ? '<span class="chip-cnt mono">제출 ' + D.subs[r.id].count + '회</span>' : '';
-      return '<button class="chip' + (done ? ' done' : '') + '" data-id="' + r.id + '">' +
+      var liveBits = [];
+      if (draft) {
+        if (draft.earned) liveBits.push('알바 ' + draft.earned + '만');
+        if (draft.picks && draft.picks.length) liveBits.push('편집 ' + draft.picks.length + '개');
+      }
+      var liveHtml = liveBits.length ? '<span class="chip-live small">' + u.esc(liveBits.join(' · ')) + '</span>' : '';
+      return '<button class="chip' + (done ? ' done' : '') + (liveBits.length ? ' live' : '') + '" data-id="' + r.id + '">' +
         '<span class="chip-num mono">' + GL.util.numOf(r.id) + '</span>' +
-        '<span class="chip-name">' + u.esc(r.name) + '</span>' + lv + cnt + '</button>';
+        '<span class="chip-name">' + u.esc(r.name) + '</span>' + lv + startHtml + liveHtml + cnt + '</button>';
     }).join('') || '<p class="muted">학생명단 시트에 이 반 학생이 없어요.</p>';
     box.querySelectorAll('.chip').forEach(function (b) {
       b.onclick = function () { D.open(b.dataset.id); };
@@ -372,6 +403,44 @@ GL.Dash = {
     GL.util.$('viewer').classList.remove('hidden');
   },
 
+  // 아직 제출 전인 학생의 실시간 진행 상황 카드 (중간 저장이 있으면 그 내용을, 없으면 간단한 안내만)
+  STAGE_LABEL: {
+    'scr-vote': '세율 투표 중', 'scr-wait': '투표 마감 기다리는 중', 'scr-card': '형편 카드 확인 중',
+    'scr-shop': '유전자 쇼핑 중', 'scr-report': '결과 확인 중', 'scr-letter': '편지 쓰는 중', 'scr-done': '제출 완료'
+  },
+  inProgressHtml: function (id) {
+    var D = GL.Dash;
+    var u = GL.util;
+    var r = D.roster.filter(function (x) { return x.id === id; })[0];
+    var name = r ? r.name : id;
+    var lv = r && r.level ? ('<span class="lv-chip lv' + r.level + '">L' + r.level + '</span>') : '<span class="muted small">카드 전</span>';
+    var head = '<header><span class="mono muted">' + GL.util.numOf(id) + '번</span><b>' + u.esc(name) + '</b>' + lv + '</header>';
+    var draft = D.drafts[id];
+    if (!draft || !draft.screen || draft.screen === 'scr-login') {
+      return '<article class="rcard">' + head + '<p class="muted" style="padding:24px 4px;">아직 로그인하지 않았거나 활동을 시작하지 않았어요.</p></article>';
+    }
+    var stage = D.STAGE_LABEL[draft.screen] || draft.screen;
+    var picks = draft.picks || [];
+    var pickHtml = picks.length
+      ? picks.map(function (pid) {
+          var o = GL.optById[pid];
+          return '<span class="tag ' + (o && GL.TAGS[o.tag] ? GL.TAGS[o.tag].cls : '') + '">' + u.esc(o ? o.gene + ' · ' + o.name : pid) + '</span>';
+        }).join(' ')
+      : '<span class="muted small">아직 고른 유전자가 없어요</span>';
+    var rate = draft.rate;
+    var startAmt = D.startCash(r && r.level, (rate === undefined ? null : rate));
+    var moneyBits = [];
+    if (startAmt !== null) moneyBits.push('시작 ' + GL.util.money(startAmt));
+    if (draft.spent) moneyBits.push('사용 ' + GL.util.money(draft.spent));
+    if (draft.earned) moneyBits.push('알바로 번 돈 ' + GL.util.money(draft.earned));
+    if (draft.loan) moneyBits.push('대출 ' + GL.util.money(draft.loan));
+    return '<article class="rcard">' + head +
+      '<p class="mono" style="padding:8px 4px 0;"><span class="chip-live">🟢 실시간 · ' + u.esc(stage) + '</span></p>' +
+      '<p style="padding:4px 4px 0;">' + moneyBits.map(u.esc).join(' · ') + '</p>' +
+      '<p style="padding:8px 4px 0;">' + pickHtml + '</p>' +
+      '<p class="muted small" style="padding:12px 4px 0;">아직 최종 제출 전이라 수시로 바뀔 수 있어요.</p></article>';
+  },
+
   renderViewer: function () {
     var D = GL.Dash;
     var u = GL.util;
@@ -379,12 +448,7 @@ GL.Dash = {
     u.$('viewerCards').className = 'viewer-cards' + (D.viewIds.length > 1 ? ' two' : '');
     u.$('viewerCards').innerHTML = D.viewIds.map(function (id) {
       if (D.subs[id]) return GL.ResultCard.html(D.subs[id], { meta: true, summary: true });
-      var r = D.roster.filter(function (x) { return x.id === id; })[0];
-      var name = r ? r.name : id;
-      var lv = r && r.level ? ('<span class="lv-chip lv' + r.level + '">L' + r.level + '</span>') : '<span class="muted small">카드 전</span>';
-      return '<article class="rcard"><header><span class="mono muted">' + GL.util.numOf(id) + '번</span><b>' +
-        u.esc(name) + '</b>' + lv + '</header><p class="muted" style="padding:24px 4px;">아직 제출하지 않았어요. ' +
-        '지금 하고 있는 중일 수 있어요 — 그대로 두거나, 아래 "다시 하게 하기"로 처음부터 다시 시작하게 할 수 있어요.</p></article>';
+      return D.inProgressHtml(id);
     }).join('');
     u.$('cmpBtn').classList.toggle('hidden', soloNotSubmitted);
     u.$('jpgBtn').classList.toggle('hidden', soloNotSubmitted);
