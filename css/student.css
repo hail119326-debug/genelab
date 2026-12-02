@@ -51,7 +51,8 @@ select.who-input { appearance: none; -webkit-appearance: none; cursor: pointer;
   opacity: 0; transform: scale(.6); width: 0; margin: 0; pointer-events: none; overflow: hidden;
 }
 .card-fan .flip .face-back { gap: 8px; }
-.card-fan .flip .face-back .card-mystery { font-size: 26px; }
+.card-fan .flip .face-back .card-mystery { font-size: 30px; }
+.card-fan .flip .face-back .tap { font-size: 12px; }
 .face {
   position: absolute; inset: 0; border-radius: 16px; padding: 18px;
   display: flex; flex-direction: column; justify-content: space-between;
@@ -60,10 +61,10 @@ select.who-input { appearance: none; -webkit-appearance: none; cursor: pointer;
 /* 뒷면: 뭐가 나올지 모르는 신비한 카드 — 어두운 보라~남색 배경에 반짝이는 별, 빛나는 물음표 */
 .face-back {
   background:
-    radial-gradient(120% 90% at 50% -10%, rgba(124,58,237,.35), transparent 60%),
-    radial-gradient(130% 100% at 50% 110%, rgba(34,211,238,.18), transparent 55%),
+    radial-gradient(120% 90% at 50% -10%, rgba(124,58,237,.45), transparent 60%),
+    radial-gradient(130% 100% at 50% 110%, rgba(34,211,238,.22), transparent 55%),
     linear-gradient(160deg, #1b1240 0%, #120a2e 55%, #0a0618 100%);
-  color: #fff; font-size: 12px; letter-spacing: .08em; text-align: center;
+  color: #fff; font-size: 14px; font-weight: 600; letter-spacing: .04em; text-align: center;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   border: 1px solid rgba(167,139,250,.45);
   box-shadow:
@@ -71,37 +72,57 @@ select.who-input { appearance: none; -webkit-appearance: none; cursor: pointer;
     inset 0 0 26px rgba(124,58,237,.25),
     0 0 22px rgba(139,92,246,.35);
 }
-.card-stars {
-  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .8;
-  background-image:
-    radial-gradient(1.6px 1.6px at 18% 24%, #fff, transparent),
-    radial-gradient(1.6px 1.6px at 78% 18%, #fff, transparent),
-    radial-gradient(1.2px 1.2px at 40% 72%, #fff, transparent),
-    radial-gradient(1.8px 1.8px at 85% 68%, #fff, transparent),
-    radial-gradient(1.2px 1.2px at 58% 42%, #fff, transparent),
-    radial-gradient(1.2px 1.2px at 12% 80%, #fff, transparent),
-    radial-gradient(1.4px 1.4px at 92% 88%, #fff, transparent),
-    radial-gradient(1.2px 1.2px at 30% 12%, #fff, transparent);
-  animation: starTwinkle 3s ease-in-out infinite;
-}
-@keyframes starTwinkle { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+/* 별 하나하나를 js에서 <span class="mstar">로 찍어 각자 다른 크기·색·타이밍으로 반짝이게 함 (한꺼번에 깜빡이면 밋밋해서) */
+.card-stars { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.mstar { position: absolute; border-radius: 50%; animation: starTwinkle ease-in-out infinite; }
+@keyframes starTwinkle { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.5); } }
 .card-mystery {
-  position: relative; font-weight: 800; font-size: 44px; letter-spacing: .04em; line-height: 1;
-  background: linear-gradient(135deg, #d8b4fe, #67e8f9);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 0 10px rgba(192,132,252,.7)) drop-shadow(0 0 18px rgba(103,232,249,.5));
-  animation: mysteryPulse 2.2s ease-in-out infinite;
+  position: relative; font-weight: 800; font-size: 50px; letter-spacing: .04em; line-height: 1;
+  color: #f5ecff;
+  filter: drop-shadow(0 0 10px rgba(192,132,252,.9)) drop-shadow(0 0 18px rgba(103,232,249,.6));
+  animation: glowText 2.2s ease-in-out infinite;
 }
-@keyframes mysteryPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.1); }
+.face-back .tap { position: relative; animation: glowText 1.8s ease-in-out infinite .3s; }
+/* 글자들이 은은하게 밝아졌다 어두워지며 반짝이는 느낌 — 타이밍을 조금씩 어긋나게 줘서 쓰는 곳마다 delay를 다르게 */
+@keyframes glowText {
+  0%, 100% { text-shadow: 0 0 2px rgba(196,181,253,.3); }
+  50% { text-shadow: 0 0 10px rgba(196,181,253,.9), 0 0 18px rgba(103,232,249,.5); }
 }
-.face-back .tap { position: relative; opacity: .7; animation: blink 1.6s ease-in-out infinite; text-align: center; }
-@keyframes blink { 50% { opacity: .25; } }
-.face-front { background: var(--paper); border: 2px solid var(--ink); transform: rotateY(180deg); }
-.card-name { font-size: 15px; color: var(--muted); margin: 0; }
-.card-budget { font-size: 30px; font-weight: 500; margin: 0; letter-spacing: -0.02em; }
-.card-note { font-size: 13px; margin: 0; line-height: 1.5; word-break: keep-all; }
+.face-front {
+  background: linear-gradient(135deg, #1a1033 0%, #2a1a4a 40%, #0d0a22 100%);
+  border: 1px solid rgba(167,139,250,.5);
+  box-shadow: inset 0 0 30px rgba(124,58,237,.25), 0 0 22px rgba(103,232,249,.25);
+  color: #fff; transform: rotateY(180deg);
+}
+.face-front::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+  background-image: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.08) 45%, rgba(255,255,255,.14) 50%, rgba(255,255,255,.08) 55%, transparent 70%);
+  background-size: 300% 100%;
+  animation: cardShimmer 3.5s ease-in-out infinite;
+}
+@keyframes cardShimmer { 0% { background-position: 150% 0; } 100% { background-position: -150% 0; } }
+.level-row { position: relative; display: flex; justify-content: space-between; align-items: center; }
+.level-label { font-size: 15px; letter-spacing: .08em; font-weight: 700; color: #fff; animation: glowText 2.4s ease-in-out infinite; }
+.level-dots { display: flex; gap: 6px; }
+.level-dot {
+  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; color: #1a1033;
+  background: rgba(233,213,255,.16); border: 1px solid rgba(233,213,255,.4);
+}
+.level-dot.done { background: radial-gradient(circle, #f5e8ff, #c4b5fd); box-shadow: 0 0 8px #c4b5fd; border: none; }
+.level-dot.current {
+  background: radial-gradient(circle, #fff, #a5f3fc); box-shadow: 0 0 12px #67e8f9, 0 0 0 2px #fff;
+  animation: pulseBadge 1.8s ease-in-out infinite;
+}
+@keyframes pulseBadge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.card-name { position: relative; font-size: 16px; color: #e4d9ff; margin: 0; animation: glowText 2.6s ease-in-out infinite .2s; }
+.card-budget { position: relative; font-size: 38px; font-weight: 800; color: #fff; margin: 0; letter-spacing: -0.02em; animation: glowText 2s ease-in-out infinite .5s; }
+.card-note {
+  position: relative; font-size: 13px; margin: 0; line-height: 1.5; color: #f1ecff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  animation: glowText 2.8s ease-in-out infinite .7s;
+}
 .card-after { max-width: 300px; transition: opacity .3s; }
 .card-after .btn { margin-top: 12px; }
 .random-note { color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
@@ -368,7 +389,7 @@ select.who-input { appearance: none; -webkit-appearance: none; cursor: pointer;
 .vr-row.win .vr-bar span { background: var(--ink); }
 
 /* ---------- 카드의 세금 줄 ---------- */
-.card-tax { font-size: 12px; margin: 0; color: var(--danger); min-height: 1em; }
+.card-tax { position: relative; font-size: 13px; margin: 0; color: #ffb4b4; min-height: 1em; white-space: nowrap; animation: glowText 2.4s ease-in-out infinite .4s; }
 
 /* ---------- 쇼핑 패널: 예산 내역·돈 버튼 ---------- */
 .money-rows { display: grid; gap: 2px; margin-top: 4px; font-size: 12px; }
@@ -435,7 +456,8 @@ select.who-input { appearance: none; -webkit-appearance: none; cursor: pointer;
   .card-fan { gap: 8px; }
   .card-fan .flip { width: 78px; }
   .card-fan .flip.flipped { width: 200px; }
-  .card-fan .flip .face-back .card-mystery { font-size: 20px; }
+  .card-fan .flip .face-back .card-mystery { font-size: 22px; }
+  .card-fan .flip .face-back .tap { font-size: 11px; }
 
   .shop { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .shop-panel {
@@ -493,5 +515,6 @@ select.who-input { appearance: none; -webkit-appearance: none; cursor: pointer;
   .tab { flex-shrink: 0; min-height: 36px; padding: 0 14px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .flip-inner, .face-back .tap, .card-fan .flip, .card-mystery, .card-stars { transition: none; animation: none; }
+  .flip-inner, .face-back .tap, .card-fan .flip, .card-mystery, .card-stars, .mstar,
+  .face-front::before, .level-dot.current, .level-label, .card-name, .card-budget, .card-note, .card-tax { transition: none; animation: none; }
 }
