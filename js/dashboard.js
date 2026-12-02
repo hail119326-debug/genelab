@@ -365,7 +365,7 @@ GL.Dash = {
   /* ---------- 결과 카드 크게 보기 ---------- */
   open: function (id) {
     var D = GL.Dash;
-    if (!D.subs[id]) { D.toast('아직 제출하지 않았어요'); return; }
+    // 제출 전이어도 열어야 "다시 하게 하기"(리셋)를 쓸 수 있음 — 제출 기록이 없으면 안내만 다르게 보여줌
     D.viewIds = [id];
     D.picking = false;
     D.renderViewer();
@@ -375,8 +375,19 @@ GL.Dash = {
   renderViewer: function () {
     var D = GL.Dash;
     var u = GL.util;
+    var soloNotSubmitted = D.viewIds.length === 1 && !D.subs[D.viewIds[0]];
     u.$('viewerCards').className = 'viewer-cards' + (D.viewIds.length > 1 ? ' two' : '');
-    u.$('viewerCards').innerHTML = D.viewIds.map(function (id) { return GL.ResultCard.html(D.subs[id], { meta: true, summary: true }); }).join('');
+    u.$('viewerCards').innerHTML = D.viewIds.map(function (id) {
+      if (D.subs[id]) return GL.ResultCard.html(D.subs[id], { meta: true, summary: true });
+      var r = D.roster.filter(function (x) { return x.id === id; })[0];
+      var name = r ? r.name : id;
+      var lv = r && r.level ? ('<span class="lv-chip lv' + r.level + '">L' + r.level + '</span>') : '<span class="muted small">카드 전</span>';
+      return '<article class="rcard"><header><span class="mono muted">' + GL.util.numOf(id) + '번</span><b>' +
+        u.esc(name) + '</b>' + lv + '</header><p class="muted" style="padding:24px 4px;">아직 제출하지 않았어요. ' +
+        '지금 하고 있는 중일 수 있어요 — 그대로 두거나, 아래 "다시 하게 하기"로 처음부터 다시 시작하게 할 수 있어요.</p></article>';
+    }).join('');
+    u.$('cmpBtn').classList.toggle('hidden', soloNotSubmitted);
+    u.$('jpgBtn').classList.toggle('hidden', soloNotSubmitted);
     u.$('cmpBtn').textContent = D.viewIds.length > 1 ? '한 명만 보기' : '나란히 비교';
     u.$('resetBtn').classList.toggle('hidden', D.viewIds.length > 1);
     u.$('resetCardOptWrap').classList.toggle('hidden', D.viewIds.length > 1);
