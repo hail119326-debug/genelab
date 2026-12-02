@@ -33,6 +33,19 @@ GL.App = {
   /* ---------- 진행 상황 저장 (새로고침·뒤로 가기 대비, 이 탭에서만 유지) ---------- */
   save: function () {
     try { sessionStorage.setItem(GL.STORE_KEY, JSON.stringify(GL.state)); } catch (e) {}
+    GL.App.syncProgress();
+  },
+
+  // 제출 전까지 진행 상황을 서버에도 올려 둬서, 새로고침·다른 기기로 다시 들어와도 이어할 수 있게 함
+  // (sessionStorage는 이 탭에서만 유지되지만, 이건 서버에 남아서 어디서 다시 들어와도 복구됨)
+  // 너무 자주 보내지 않도록 짧게 모아서(디바운스) 한 번만 보냄
+  syncProgress: function () {
+    var S = GL.state;
+    if (!S.id || !S.level || S.submitted) return;
+    clearTimeout(GL.App._syncT);
+    GL.App._syncT = setTimeout(function () {
+      GL.api.call('saveProgress', { id: S.id, state: S });
+    }, 800);
   },
   load: function () {
     try { return JSON.parse(sessionStorage.getItem(GL.STORE_KEY) || 'null'); } catch (e) { return null; }

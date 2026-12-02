@@ -87,6 +87,14 @@ GL.Login = {
       return;
     }
 
+    // 아직 최종 제출은 안 했지만, 서버에 중간 저장된 진행 상황(쇼핑 중 고른 유전자, 알바 등)이 있으면 그대로 이어서
+    // → 새로고침·다른 기기로 다시 들어와도 카드부터 다시 보는 게 아니라 하던 화면으로 바로 감
+    if (res.draft && res.draft.screen && res.draft.screen !== 'scr-login') {
+      GL.App.resume(Object.assign({}, res.draft, { id: id, name: res.name, clsLabel: clsLabel, level: S.level }));
+      GL.App.toast('하던 활동을 이어서 불러왔어요');
+      return;
+    }
+
     // 세율 투표: 마감됐으면 바로 카드, 이미 투표했으면 기다리기, 아니면 투표
     var v = res.vote || {};
     if (v.closed && S.level) { GL.Vote.applyRate(v.rate); GL.Card.show(); }
