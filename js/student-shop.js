@@ -151,7 +151,7 @@ GL.Shop = {
         '<div class="opt-top"><span class="gene mono">' + u.esc(o.gene) + '</span>' +
         '<span class="tag ' + GL.TAGS[o.tag].cls + '">' + GL.TAGS[o.tag].name + '</span></div>' +
         '<div class="opt-name">' + u.esc(o.name) + '</div>' +
-        '<div class="opt-bot">' + priceTxt + '<span class="rate mono">' + rateTxt + '</span></div>' +
+        '<div class="opt-bot">' + priceTxt + '<span class="rate mono' + (eff.rate === null ? '' : ' rate-value') + '">' + rateTxt + '</span></div>' +
         variantHint +
         state +
         '</button>';
@@ -256,8 +256,9 @@ GL.Shop = {
         '<div class="odds-bar"><span class="o-ok" style="width:' + eff.rate + '%"></span>' +
         '<span class="o-none" style="width:' + noneP + '%"></span>' +
         '<span class="o-side" style="width:' + sideP + '%"></span></div>' +
-        '<div class="odds-legend mono"><span>● 성공 ' + eff.rate + '%</span><span>○ 효과 없음 ' + noneP + '%</span>' +
-        '<span>▲ 의도하지 않은 변화 ' + sideP + '%</span></div>' +
+        '<div class="odds-legend mono"><span><span class="odds-dot odot-ok">●</span> 성공 ' + eff.rate + '%</span>' +
+        '<span><span class="odds-dot odot-none">○</span> 효과 없음 ' + noneP + '%</span>' +
+        '<span><span class="odds-dot odot-side">▲</span> 의도하지 않은 변화 ' + sideP + '%</span></div>' +
       '</div>';
     }
 
