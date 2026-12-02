@@ -117,7 +117,7 @@ select.who-input { appearance: none; -webkit-appearance: none; cursor: pointer;
 }
 @keyframes pulseBadge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 .card-name { position: relative; font-size: 16px; color: #e4d9ff; margin: 0; animation: glowText 2.6s ease-in-out infinite .2s; }
-.card-budget { position: relative; font-size: 38px; font-weight: 800; color: #fff; margin: 0; letter-spacing: -0.02em; animation: glowText 2s ease-in-out infinite .5s; }
+.card-budget { position: relative; font-size: 32px; font-weight: 800; color: #fff; margin: 0; letter-spacing: -0.02em; white-space: nowrap; animation: glowText 2s ease-in-out infinite .5s; }
 .card-note {
   position: relative; font-size: 13px; margin: 0; line-height: 1.5; color: #f1ecff;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
