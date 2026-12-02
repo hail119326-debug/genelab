@@ -105,13 +105,43 @@ GL.Login = {
 };
 
 GL.Card = {
+  // 별빛 하나하나가 서로 다른 타이밍·크기·색으로 반짝이도록 (CSS 애니메이션 하나로 다 같이 깜빡이면 밋밋해서)
+  STARS_: [
+    [16, 16, 3, '#fff', 2.2, 0],
+    [74, 12, 2, '#fff', 2.6, .4],
+    [38, 30, 4, '#e9d5ff', 1.9, .8],
+    [84, 40, 2, '#fff', 2.4, 1.2],
+    [10, 48, 3, '#67e8f9', 2.8, .2],
+    [60, 20, 2, '#fff', 2.1, 1.6],
+    [22, 66, 3, '#fff', 2.5, .6],
+    [90, 70, 4, '#e9d5ff', 2.0, 1.0],
+    [46, 78, 2, '#fff', 2.7, 1.4],
+    [68, 86, 3, '#67e8f9', 2.3, 1.8]
+  ],
+
   // 카드 뒷면(아직 안 고른 상태) 내용 — 5장 다 똑같이 생겼어요 (게임처럼 신비롭게!)
   backHtml_: function () {
+    var starsHtml = GL.Card.STARS_.map(function (s) {
+      return '<span class="mstar" style="left:' + s[0] + '%;top:' + s[1] + '%;width:' + s[2] + 'px;height:' + s[2] + 'px;' +
+        'background:' + s[3] + ';box-shadow:0 0 ' + (s[2] * 2) + 'px ' + (s[2] >= 4 ? 2 : 0) + 'px ' + s[3] + ';' +
+        'animation-duration:' + s[4] + 's;animation-delay:' + s[5] + 's;"></span>';
+    }).join('');
     return '<div class="face face-back">' +
-      '<div class="card-stars" aria-hidden="true"></div>' +
+      '<div class="card-stars" aria-hidden="true">' + starsHtml + '</div>' +
       '<span class="card-mystery" aria-hidden="true">??</span>' +
       '<span class="tap mono">터치해서 뒤집기</span>' +
       '</div>';
+  },
+
+  // LEVEL 라벨 옆에 1~5단계를 동그라미로: 지나온 단계는 채워진 동그라미, 지금 단계는 더 크고 빛나게, 아직 안 온 단계는 빈 동그라미
+  levelDotsHtml_: function (level) {
+    var html = '';
+    for (var d = 1; d <= 5; d++) {
+      if (d === level) html += '<span class="level-dot current">' + d + '</span>';
+      else if (d < level) html += '<span class="level-dot done">' + d + '</span>';
+      else html += '<span class="level-dot"></span>';
+    }
+    return html;
   },
 
   show: function () {
@@ -138,7 +168,10 @@ GL.Card = {
       el.className = 'flip';
       el.innerHTML = '<div class="flip-inner">' + GL.Card.backHtml_() +
         '<div class="face face-front">' +
-          '<span class="mono muted">LEVEL ' + S.level + ' / 5</span>' +
+          '<div class="level-row">' +
+            '<span class="level-label">LEVEL</span>' +
+            '<div class="level-dots">' + GL.Card.levelDotsHtml_(S.level) + '</div>' +
+          '</div>' +
           '<div>' +
             '<p class="card-name">' + GL.util.esc(lv.name) + '</p>' +
             '<p class="card-budget mono">' + GL.util.esc(GL.util.money(lv.budget)) + '</p>' +
